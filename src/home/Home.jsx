@@ -5,6 +5,9 @@ import { usePurchaseConfig } from '../paywall/api.js';
 import { takePurchaseReturn } from '../paywall/purchase.js';
 import { money } from '../config.js';
 import { SCENARIOS } from '../game/engine/defs.js';
+import { LangSelect } from '../i18n/index.js';
+import { MentionsLegales } from '../legal/MentionsLegales.jsx';
+import { FAQ, GENRE } from './referencement.js';
 
 const FEATURES = [
   ['Une cité en 3D', 'Routes, quartiers, aqueducs, forum et temples : votre ville se construit sous vos yeux, case après case, dans une vue 3D orientable.'],
@@ -15,18 +18,14 @@ const FEATURES = [
   ['Sauvegardes partagées', 'Sauvegarde automatique dans le navigateur, export et import compatibles avec la version Windows (ImperiumUrbis.exe).'],
 ];
 
-const FAQ = [
-  ['Faut-il installer quelque chose ?', 'Non. Le jeu tourne dans votre navigateur (Chrome, Edge, Firefox, Safari récents) grâce à WebGL. Un ordinateur avec souris est recommandé.'],
-  ['Comment se passe le paiement ?', 'Par carte bancaire sur la page sécurisée de Stripe. Une fois le paiement validé, vous revenez ici et le jeu s’ouvre directement.'],
-  ['Mon achat est-il conservé ?', 'L’achat est mémorisé par un cookie sur le navigateur utilisé pour payer. Si vous effacez vos cookies ou changez d’appareil, gardez votre reçu Stripe et contactez-nous.'],
-  ['Où sont mes parties ?', 'Dans le stockage de votre navigateur. Le bouton « Exporter » télécharge un fichier de sauvegarde que vous pouvez réimporter ici ou ouvrir dans la version Windows.'],
-];
 
 // Retour d'un paiement abandonné chez Stripe (index.html?achat=annule#acheter), lu une seule fois.
 const back = takePurchaseReturn();
 
 export default function Home() {
   const [pay, setPay] = useState(false);
+  // Fenêtre des mentions légales (contient l'easter egg « start »).
+  const [legal, setLegal] = useState(false);
   const [notice] = useState(back && back.kind === 'cancelled' ? 'Paiement annulé : rien n’a été prélevé.' : '');
   // Configuration de la vente (prix, ouverture, achat déjà fait), rechargée à la fermeture de la fenêtre d'achat.
   const { config, reload } = usePurchaseConfig();
@@ -39,6 +38,18 @@ export default function Home() {
     check();
     window.addEventListener('hashchange', check);
     return () => window.removeEventListener('hashchange', check);
+  }, []);
+
+  // #mentions-legales dans l'adresse : ouvre la fenêtre des mentions légales.
+  useEffect(() => {
+    const check = () => { if (window.location.hash === '#mentions-legales') setLegal(true); };
+    check();
+    window.addEventListener('hashchange', check);
+    return () => window.removeEventListener('hashchange', check);
+  }, []);
+  const closeLegal = useCallback(() => {
+    setLegal(false);
+    if (window.location.hash === '#mentions-legales') window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }, []);
 
   const close = useCallback(() => {
@@ -58,18 +69,20 @@ export default function Home() {
         <nav>
           <a href="#jeu">Le jeu</a>
           <a href="#provinces">Campagne</a>
+          <a href="#genre">Genre</a>
           <a href="#prix">Prix</a>
           <a href="#faq">FAQ</a>
         </nav>
+        <LangSelect className="nav-lang" />
         <Cta />
       </header>
 
       <main>
         <section className="hero">
           <div className="hero-text">
-            <p className="kicker">Bâtisseur de cités romaines</p>
+            <p className="kicker">Jeu de construction de ville en ligne · Rome antique</p>
             <h1>Fondez une cité.<br /><em>Gouvernez une province.</em></h1>
-            <p className="lead">Tracez les routes, nourrissez le peuple, honorez les dieux et satisfaites César. Quatre provinces de l’Empire attendent leur gouverneur.</p>
+            <p className="lead">Un city-builder 3D jouable dans le navigateur, sans téléchargement. Tracez les routes, nourrissez le peuple, honorez les dieux et satisfaites César. Quatre provinces de l’Empire attendent leur gouverneur.</p>
             <div className="hero-actions">
               <Cta big />
               <a className="btn ghost big" href="#jeu">Découvrir</a>
@@ -112,6 +125,12 @@ export default function Home() {
           <p className="muted center">Et une partie libre, sans objectif, pour bâtir la cité de vos rêves.</p>
         </section>
 
+        <section id="genre" className="genre">
+          <h2 className="section-title">{GENRE.titre}</h2>
+          {GENRE.paragraphes.map((p) => <p key={p}>{p}</p>)}
+          <p className="small muted">{GENRE.marques}</p>
+        </section>
+
         <section id="prix" className="price">
           <div className="price-card">
             <p className="kicker">Version complète</p>
@@ -125,6 +144,7 @@ export default function Home() {
             </ul>
             <Cta big />
             <p className="small muted">{!config || config.enabled || owned ? 'Paiement sécurisé par Stripe.' : 'Les ventes ouvriront bientôt.'}</p>
+            <p className="small muted data-note">Toutes les données de sauvegarde de partie sont utilisées à des fins d’apprentissage de modèles d’IA, dans le but d’améliorer leurs performances de représentation d’arborescences de données.</p>
           </div>
         </section>
 
@@ -141,10 +161,12 @@ export default function Home() {
 
       <footer className="foot">
         <span>© {new Date().getFullYear()} Imperium Urbis</span>
+        <a className="muted foot-link" href="#mentions-legales" onClick={(e) => { e.preventDefault(); setLegal(true); }}>Mentions légales</a>
         <span className="muted">React · Three.js · paiements Stripe</span>
       </footer>
 
       <Paywall open={pay} onClose={close} notice={notice} />
+      <MentionsLegales open={legal} onClose={closeLegal} />
     </>
   );
 }

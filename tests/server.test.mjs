@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 
 process.env.STRIPE_SECRET_KEY = 'sk_test_fauxpourlestests';
-process.env.PRIX = '9.99';
+process.env.PRIX = '13.5';
 const realFetch = globalThis.fetch;
 const calls = [];
 const SID = 'cs_test_a1B2c3D4e5F6g7H8';
@@ -12,7 +12,7 @@ globalThis.fetch = async (url, opts = {}) => {
     calls.push({ url: String(url), opts });
     assert.equal(opts.headers.Authorization, 'Bearer sk_test_fauxpourlestests');
     if (opts.method === 'POST') return new Response(JSON.stringify({ id: SID, url: 'https://checkout.stripe.com/c/pay/' + SID }), { status: 200 });
-    return new Response(JSON.stringify({ id: SID, payment_status: paid, amount_total: 999, metadata: { produit: 'imperium-urbis' } }), { status: 200 });
+    return new Response(JSON.stringify({ id: SID, payment_status: paid, amount_total: 1350, metadata: { produit: 'imperium-urbis' } }), { status: 200 });
   }
   return realFetch(url, opts);
 };
@@ -37,12 +37,12 @@ const post = (p, body) => realFetch(B + p, { method: 'POST', body: JSON.stringif
 
 try {
   let r = await (await realFetch(`${B}/api/achat/config`)).json();
-  assert.deepEqual(r, { enabled: true, environment: 'test', price: 9.99, currency: 'EUR', owned: false });
+  assert.deepEqual(r, { enabled: true, environment: 'test', price: 13.5, currency: 'EUR', owned: false, access: false });
 
   r = await (await post('/api/achat/commande')).json();
   assert.equal(r.id, SID);
   const form = new URLSearchParams(calls[0].opts.body);
-  assert.equal(form.get('line_items[0][price_data][unit_amount]'), '999');
+  assert.equal(form.get('line_items[0][price_data][unit_amount]'), '1350');
   assert.equal(form.get('mode'), 'payment');
   assert.match(form.get('success_url'), /\/achat\.html\?achat=merci&session_id=\{CHECKOUT_SESSION_ID\}$/);
 
@@ -73,9 +73,37 @@ try {
   r = await (await realFetch(`${B}/api/achat/config`, { headers: { cookie: `imperium_achat=${SID}.AAAA` } })).json();
   assert.equal(r.owned, false);
 
+  // easter egg des mentions légales : cookie signé anonyme, jeu.html accessible
+  const avant = calls.length;
+  res = await post('/api/achat/oeuf');
+  assert.equal(res.status, 200);
+  const egg = res.headers.get('set-cookie').split(';')[0];
+  assert.match(egg, /^imperium_achat=j_[A-Za-z0-9_-]{24}\./);
+  r = await (await realFetch(`${B}/api/achat/config`, { headers: { cookie: egg } })).json();
+  assert.equal(r.access, true); // jouable…
+  assert.equal(r.owned, false); // …mais pas acheté : le paiement reste proposé
+  res = await realFetch(`${B}/jeu.html`, { headers: { cookie: egg }, redirect: 'manual' });
+  assert.notEqual(res.status, 302);
+  // accès déjà valide : pas de nouveau cookie
+  res = await realFetch(`${B}/api/achat/oeuf`, { method: 'POST', body: '{}', headers: { cookie: egg } });
+  assert.equal(res.headers.get('set-cookie'), null);
+  assert.equal(calls.length, avant); // aucun appel à Stripe
+
   // pas de sortie du dossier publié
   res = await realFetch(`${B}/..%2fpackage.json`);
   assert.ok([403, 404].includes(res.status));
+  // robots.txt et sitemap.xml : adresse du domaine demandé
+  const h = { 'x-forwarded-host': 'gobaispace.info', 'x-forwarded-proto': 'https' };
+  res = await realFetch(`${B}/robots.txt`, { headers: h });
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /^Sitemap: https:\/\/gobaispace\.info\/sitemap\.xml$/m);
+  res = await realFetch(`${B}/sitemap.xml`, { headers: { ...h, 'x-forwarded-host': 'www.exemple.fr' } });
+  assert.match(res.headers.get('content-type'), /xml/);
+  const map = await res.text();
+  assert.match(map, /<loc>https:\/\/www\.exemple\.fr\/<\/loc>/);
+  assert.ok(!map.includes('onrender.com'));
+  res = await realFetch(`${B}/robots.txt`, { headers: { 'x-forwarded-host': 'mauvais hôte/<x>' } });
+  assert.match(await res.text(), /Sitemap: https:\/\/gobaispace\.info\/sitemap\.xml/);
   console.log('server: ok');
 } finally {
   server.close();
