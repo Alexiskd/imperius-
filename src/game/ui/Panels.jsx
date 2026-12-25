@@ -1,30 +1,30 @@
 // Barre du haut, panneau latéral (construction, informations, gestion, objectifs) et messages.
+// Les blocs du panneau (outils, gestion, Rome, objectifs, événements, main-d'œuvre) sont exportés :
+// l'interface smartphone (Mobile.jsx) les réutilise dans ses onglets.
 import { useEffect, useState } from 'react';
 import { K, DEFS, GOODS, G, CATEGORIES, HOUSE_NAMES, HOUSE_CAP, MONTHS, RAID_SIDES, PRIO_NAMES, isProducer, isProcessor } from '../engine/defs.js';
 import { LangSelect } from '../../i18n/index.js';
 import { TOOL_CLEAR, TOOL_NONE, HOTKEYS, OVERLAYS, areaTool } from '../constants.js';
 
-const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
-// Largeur d'écran à partir de laquelle le panneau devient un tiroir (même valeur que game.css).
-const SHEET_QUERY = '(max-width: 760px)';
+export const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
 const hotkeyFor = (t) => Object.keys(HOTKEYS).find((k) => HOTKEYS[k] === t);
 
-// Libellé et description d'un outil de construction.
-export function toolLabel(k) {
-  if (k === K.None || k === TOOL_CLEAR) return ['Déblayer', 'Détruit bâtiments et arbres (glisser un rectangle). 2 dn/case, 5 dn/arbre. [X]'];
+// Libellé et description d'un outil de construction. `touch` : écran tactile, sans rappel des raccourcis clavier.
+export function toolLabel(k, touch = false) {
+  if (k === K.None || k === TOOL_CLEAR) return ['Déblayer', `Détruit bâtiments et arbres (glisser un rectangle). 2 dn/case, 5 dn/arbre.${touch ? '' : ' [X]'}`];
   const d = DEFS[k];
   let l = `${d.name}`;
   let tip = d.desc;
   if (d.marble) tip += ` Marbre : ${d.marble}.`;
   if (d.workers) tip += ` Employés : ${d.workers}.`;
   if (areaTool(k)) tip += ' Glisser pour en poser plusieurs.';
-  const h = hotkeyFor(k);
+  const h = touch ? null : hotkeyFor(k);
   if (h) tip += ` [${h.toUpperCase()}]`;
   l += ` · ${d.cost}${d.marble ? `+${d.marble}m` : ''}`;
   return [l, tip];
 }
 
-function Btn({ children, onClick, active, disabled, tip, setHoverTip, className = '', small }) {
+export function Btn({ children, onClick, active, disabled, tip, setHoverTip, className = '', small }) {
   return (
     <button type="button" className={`iu-btn ${active ? 'on' : ''} ${small ? 'small' : ''} ${className}`} disabled={disabled}
       onClick={onClick} onMouseEnter={() => setHoverTip && setHoverTip(tip || '')} onMouseLeave={() => setHoverTip && setHoverTip('')}>
@@ -62,8 +62,8 @@ export function TopBar({ game: g, speed, setSpeed, overlay, setOverlay, actions,
   );
 }
 
-// Texte du cadre d'informations.
-function infoText(g, selected, hoverTip, tool) {
+// Texte du cadre d'informations : [titre, lignes].
+export function infoText(g, selected, hoverTip, tool) {
   const b = g.Buildings.get(selected);
   const yes = (v) => (v ? 'oui' : 'non');
   if (b) {
@@ -110,40 +110,92 @@ function Bar({ label, v, goal }) {
   );
 }
 
-export function SidePanel({ game: g, cat, setCat, tool, selectTool, selected, hoverTip, setHoverTip, act, setModal, miniOn, setMiniOn }) {
-  const [title, info] = infoText(g, selected, hoverTip, tool);
-  const sc = g.scen();
+// Onglets des catégories de bâtiments.
+export function CategoryTabs({ cat, setCat }) {
+  return (
+    <div className="iu-tabs">
+      {CATEGORIES.map((c, i) => <button type="button" key={c.name} className={cat === i ? 'on' : ''} onClick={() => setCat(i)}>{c.name}</button>)}
+    </div>
+  );
+}
+
+// Gestion : impôts, salaires, fête publique, cadeau à César.
+export function Management({ game: g, act, setHoverTip }) {
+  return (
+    <div className="iu-mgmt">
+      <div><span>Impôts</span><Btn small onClick={() => act((gg) => { gg.TaxRate = Math.max(0, gg.TaxRate - 1); return ''; })}>−</Btn><b>{g.TaxRate} %</b><Btn small onClick={() => act((gg) => { gg.TaxRate = Math.min(25, gg.TaxRate + 1); return ''; })}>+</Btn></div>
+      <Btn disabled={g.FestCool > 0} onClick={() => act((gg) => gg.festival())} setHoverTip={setHoverTip}
+        tip={g.FestCool > 0 ? `Prochaine fête possible dans ${g.FestCool} mois.` : 'Fête publique : gros bonus de bonheur pendant plusieurs mois, Faveur +1.'}>Fête · {g.festivalCost()} dn</Btn>
+      <div><span>Salaires</span><Btn small onClick={() => act((gg) => { gg.Wage = Math.max(15, gg.Wage - 1); return ''; })}>−</Btn><b>{g.Wage}</b><Btn small onClick={() => act((gg) => { gg.Wage = Math.min(50, gg.Wage + 1); return ''; })}>+</Btn></div>
+      <Btn onClick={() => act((gg) => gg.gift())} setHoverTip={setHoverTip} tip="Offrir un cadeau à César : augmente la faveur (rendement décroissant).">Cadeau · {g.giftCost()} dn</Btn>
+    </div>
+  );
+}
+
+// Requête de Rome en cours (ou « aucune requête »).
+export function Rome({ game: g, act, setHoverTip }) {
+  const have = g.Req.Money ? g.Money : g.Stock[g.Req.Good];
+  return (
+    <div className={`iu-rome ${g.Req.Active ? 'active' : ''}`}>
+      {g.Req.Active ? (
+        <>
+          <div><b>César exige {g.Req.Amount} {g.reqLabel()}</b><small>Délai {g.Req.Deadline} mois · stock {fmt(have)}</small></div>
+          <Btn small onClick={() => act((gg) => gg.sendRequest())} tip="Honorer la requête (Faveur +15)" setHoverTip={setHoverTip}>Envoyer</Btn>
+        </>
+      ) : <small className="muted">Aucune requête de Rome.</small>}
+    </div>
+  );
+}
+
+// Objectifs de la province.
+export function Goals({ game: g }) {
   const gl = g.Goal;
+  return (
+    <div className="iu-goals">
+      <h4>Objectifs · {g.scen().name}</h4>
+      <Bar label="Population" v={g.population()} goal={gl.Pop} />
+      <Bar label="Culture" v={g.Culture} goal={gl.Culture} />
+      <Bar label="Prospérité" v={g.Prosper} goal={gl.Prosper} />
+      <Bar label="Sécurité" v={g.Security} goal={gl.Security} />
+      <Bar label="Faveur" v={g.Favor} goal={gl.Favor} />
+    </div>
+  );
+}
+
+// Événements en cours : raid annoncé, récoltes, fête.
+export function Events({ game: g }) {
   const ev = [];
   if (g.RaidIn > 0) ev.push([`Raid par ${RAID_SIDES[g.RaidSide]} dans ${g.RaidIn} mois : ${g.RaidStr} contre défense ${Math.round(g.Defense)}`, g.Defense >= g.RaidStr ? 'pos' : 'neg']);
   if (g.HarvestM > 0) ev.push([`${g.HarvestMod > 1 ? 'Récoltes abondantes' : 'Sécheresse'} (${g.HarvestM} mois)`, 'warn']);
   if (g.FestBoost > 0) ev.push(['Le peuple est en fête !', 'pos']);
   if (!ev.length) ev.push(['Rien à signaler dans la province.', 'muted']);
-  const have = g.Req.Money ? g.Money : g.Stock[g.Req.Good];
-  // Smartphone : le panneau devient un tiroir en bas de l'écran, ouvert ou replié.
-  const [open, setOpen] = useState(false);
-  // Un bâtiment touché sur la carte ouvre le tiroir pour afficher ses informations.
-  useEffect(() => { if (selected) setOpen(true); }, [selected]);
-  // Choisir un outil replie le tiroir sur smartphone, pour poser le bâtiment sur la carte.
-  const pick = (t) => {
-    selectTool(t);
-    if (window.matchMedia && window.matchMedia(SHEET_QUERY).matches) setOpen(false);
-  };
+  return <div className="iu-events">{ev.slice(0, 2).map(([t, c]) => <p key={t} className={c}>{t}</p>)}</div>;
+}
+
+// Répartition de la main-d'œuvre par priorité.
+export function Labor({ game: g }) {
   return (
-    <aside className={`iu-panel ${open ? 'open' : ''}`}>
-      <button type="button" className="iu-sheet-toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        {open ? '▾ Replier' : `▴ ${tool !== TOOL_NONE ? `Outil : ${tool === TOOL_CLEAR ? 'Déblayer' : DEFS[tool].name}` : 'Construire et gérer'}`}
-      </button>
-      <div className="iu-tabs">
-        {CATEGORIES.map((c, i) => <button type="button" key={c.name} className={cat === i ? 'on' : ''} onClick={() => setCat(i)}>{c.name}</button>)}
-      </div>
+    <div className="iu-labor">
+      <h4>Main-d’œuvre</h4>
+      {PRIO_NAMES.map((n, p) => (
+        <div key={n} className="iu-lbar"><span>{n}</span><div className="track"><div className={`fill ${g.PrioRatio[p] < 0.999 ? 'low' : 'done'}`} style={{ width: `${g.PrioRatio[p] * 100}%` }} /></div><em>{Math.round(g.PrioRatio[p] * 100)} %</em></div>
+      ))}
+    </div>
+  );
+}
+
+export function SidePanel({ game: g, cat, setCat, tool, selectTool, selected, hoverTip, setHoverTip, act, setModal, miniOn, setMiniOn }) {
+  const [title, info] = infoText(g, selected, hoverTip, tool);
+  return (
+    <aside className="iu-panel">
+      <CategoryTabs cat={cat} setCat={setCat} />
       <div className="iu-tools">
         {CATEGORIES[cat].kinds.map((k) => {
           const t = k === K.None ? TOOL_CLEAR : k;
           const locked = k !== K.None && g.locked(k);
           const [label, tip] = toolLabel(k);
           return (
-            <Btn key={k} className="tool" active={tool === t} disabled={locked} onClick={() => pick(t)}
+            <Btn key={k} className="tool" active={tool === t} disabled={locked} onClick={() => selectTool(t)}
               tip={locked ? `${DEFS[k].name} : non disponible dans cette province.` : tip} setHoverTip={setHoverTip}>{label}</Btn>
           );
         })}
@@ -152,41 +204,16 @@ export function SidePanel({ game: g, cat, setCat, tool, selectTool, selected, ho
         <h4>{title}</h4>
         {info.map((l) => <p key={l}>{l}</p>)}
       </div>
-      <div className="iu-mgmt">
-        <div><span>Impôts</span><Btn small onClick={() => act((gg) => { gg.TaxRate = Math.max(0, gg.TaxRate - 1); return ''; })}>−</Btn><b>{g.TaxRate} %</b><Btn small onClick={() => act((gg) => { gg.TaxRate = Math.min(25, gg.TaxRate + 1); return ''; })}>+</Btn></div>
-        <Btn disabled={g.FestCool > 0} onClick={() => act((gg) => gg.festival())} setHoverTip={setHoverTip}
-          tip={g.FestCool > 0 ? `Prochaine fête possible dans ${g.FestCool} mois.` : 'Fête publique : gros bonus de bonheur pendant plusieurs mois, Faveur +1.'}>Fête · {g.festivalCost()} dn</Btn>
-        <div><span>Salaires</span><Btn small onClick={() => act((gg) => { gg.Wage = Math.max(15, gg.Wage - 1); return ''; })}>−</Btn><b>{g.Wage}</b><Btn small onClick={() => act((gg) => { gg.Wage = Math.min(50, gg.Wage + 1); return ''; })}>+</Btn></div>
-        <Btn onClick={() => act((gg) => gg.gift())} setHoverTip={setHoverTip} tip="Offrir un cadeau à César : augmente la faveur (rendement décroissant).">Cadeau · {g.giftCost()} dn</Btn>
-      </div>
-      <div className={`iu-rome ${g.Req.Active ? 'active' : ''}`}>
-        {g.Req.Active ? (
-          <>
-            <div><b>César exige {g.Req.Amount} {g.reqLabel()}</b><small>Délai {g.Req.Deadline} mois · stock {fmt(have)}</small></div>
-            <Btn small onClick={() => act((gg) => gg.sendRequest())} tip="Honorer la requête (Faveur +15)" setHoverTip={setHoverTip}>Envoyer</Btn>
-          </>
-        ) : <small className="muted">Aucune requête de Rome.</small>}
-      </div>
-      <div className="iu-goals">
-        <h4>Objectifs · {sc.name}</h4>
-        <Bar label="Population" v={g.population()} goal={gl.Pop} />
-        <Bar label="Culture" v={g.Culture} goal={gl.Culture} />
-        <Bar label="Prospérité" v={g.Prosper} goal={gl.Prosper} />
-        <Bar label="Sécurité" v={g.Security} goal={gl.Security} />
-        <Bar label="Faveur" v={g.Favor} goal={gl.Favor} />
-      </div>
-      <div className="iu-events">{ev.slice(0, 2).map(([t, c]) => <p key={t} className={c}>{t}</p>)}</div>
+      <Management game={g} act={act} setHoverTip={setHoverTip} />
+      <Rome game={g} act={act} setHoverTip={setHoverTip} />
+      <Goals game={g} />
+      <Events game={g} />
       <div className="iu-row3">
         <Btn onClick={() => setModal('trade')} tip="Stocks et échanges avec l'Empire [M]" setHoverTip={setHoverTip}>Commerce</Btn>
         <Btn onClick={() => setModal('advisor')} tip="Rapports détaillés de la cité [K]" setHoverTip={setHoverTip}>Conseillers</Btn>
         <Btn active={miniOn} onClick={() => setMiniOn(!miniOn)} tip="Minicarte [Tab]" setHoverTip={setHoverTip}>Carte</Btn>
       </div>
-      <div className="iu-labor">
-        <h4>Main-d’œuvre</h4>
-        {PRIO_NAMES.map((n, p) => (
-          <div key={n} className="iu-lbar"><span>{n}</span><div className="track"><div className={`fill ${g.PrioRatio[p] < 0.999 ? 'low' : 'done'}`} style={{ width: `${g.PrioRatio[p] * 100}%` }} /></div><em>{Math.round(g.PrioRatio[p] * 100)} %</em></div>
-        ))}
-      </div>
+      <Labor game={g} />
     </aside>
   );
 }

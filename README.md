@@ -107,11 +107,22 @@ src/dons/                            fenêtre de dons, appels de l’API, retour
 src/shared/                          bandeau d’information, styles communs des fenêtres
 src/game/engine/                     moteur (définitions, simulation, sauvegardes)
 src/game/render/                     rendu Three.js (terrain, bâtiments instanciés, passants)
-src/game/ui/                         interface React (barres, panneau, fenêtres, minicarte, menu)
+src/game/ui/                         interface React (barres, panneau, fenêtres, minicarte, menu, interface smartphone)
 tests/                               tests du moteur et du serveur, ville de démonstration
 tools/motion/                        vidéo de présentation (page + script de rendu)
 public/                              favicon, vidéo et affiche
 ```
+
+## Jeu sur smartphone
+
+Sur un téléphone (écran de 760 px de large au plus, ou de 500 px de haut au plus), `GameApp` remplace la barre du haut et le panneau latéral par l’interface de `src/game/ui/Mobile.jsx` (styles : `ui/mobile.css`). Ordinateurs et tablettes gardent l’interface d’origine.
+
+- **Bandeau** : deniers (et solde du mois), population, vivres, emplois, date, vitesse.
+- **Onglets au pouce** — en bas à la verticale, en rail à droite à l’horizontale : Bâtir, Cité, Objectifs, Carte, Menu. Chacun ouvre un tiroir ; choisir un bâtiment le referme. Une pastille signale une requête de César ou un raid (Cité) et un calque actif (Carte).
+- **Fiche** au-dessus des onglets : outil en main (nom, coût sous le doigt, « ✕ Annuler ») ou bâtiment touché (ses informations).
+- **Caméra d’une main** : boutons zoom + / − et rotation, en plus des gestes (un doigt : déplacer ; deux doigts : pincer, tourner).
+- **Fenêtres** en plein écran ; le commerce passe d’un tableau de dix colonnes à une carte par marchandise.
+- **Rendu allégé** (`CityRenderer`, option `light`) : densité de pixels plafonnée à 1,5 et carte d’ombres de 1024.
 
 ## Commandes du jeu
 

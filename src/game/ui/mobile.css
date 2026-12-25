@@ -1,0 +1,148 @@
+/* Interface smartphone du jeu (Mobile.jsx). La classe .iu-mobile est posée sur .iu-root par GameApp ;
+   .paysage s'y ajoute quand le téléphone est tenu à l'horizontale. Les boutons font au moins 44 px. */
+.iu-root.iu-mobile {
+  --im-tabs: 58px;        /* hauteur de la barre d'onglets (largeur du rail à l'horizontale) */
+  --im-hud: 92px;         /* hauteur du bandeau de chiffres */
+  --im-safe-b: env(safe-area-inset-bottom, 0px);
+  --im-safe-t: env(safe-area-inset-top, 0px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: calc(var(--im-hud) + var(--im-safe-t)) minmax(0, 1fr) calc(var(--im-tabs) + var(--im-safe-b));
+  font-size: 14px;
+}
+.iu-mobile .iu-map, .iu-mobile:has(.iu-menu) .iu-map { grid-column: 1; grid-row: 2; }
+.iu-mobile:has(.iu-menu) .iu-map { grid-row: 1 / 4; }
+
+/* ---------- bandeau : chiffres clés, date, vitesse ---------- */
+.im-hud { grid-column: 1; grid-row: 1; z-index: 3; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: calc(6px + var(--im-safe-t)) 8px 6px; background: var(--iu-panel); border-bottom: 1px solid var(--iu-line); }
+.im-stats { display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; gap: 6px; }
+.im-stats > div { min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 4px; padding: 3px 8px; background: var(--iu-panel2); border: 1px solid var(--iu-line); border-radius: 8px; }
+.im-stats small { grid-column: 1 / 3; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--iu-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.im-stats b { font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.im-stats em { font-style: normal; font-size: 11px; color: var(--iu-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.im-stats em.pos { color: var(--iu-pos); } .im-stats em.neg, .im-stats .neg b { color: var(--iu-neg); } .im-stats .warn b { color: var(--iu-warn); }
+.im-time { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.im-date { font: 700 14px 'Cinzel', Georgia, serif; color: var(--iu-gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.im-speed { display: flex; flex: none; border: 1px solid var(--iu-line); border-radius: 8px; overflow: hidden; }
+.im-speed button { min-width: 44px; height: 34px; padding: 0 6px; border: 0; border-left: 1px solid var(--iu-line); background: #2a2219; color: var(--iu-text); font: 600 12px 'Inter', system-ui, sans-serif; letter-spacing: -.08em; }
+.im-speed button:first-child { border-left: 0; letter-spacing: .05em; }
+.im-speed button.on { background: linear-gradient(#6b4f22, #4b3716); color: #fff4d6; }
+
+/* ---------- onglets au pouce ---------- */
+.im-tabs { grid-column: 1; grid-row: 3; z-index: 9; display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: var(--im-safe-b); background: #1a150f; border-top: 1px solid var(--iu-gold); }
+.im-tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: var(--im-tabs); padding: 0; border: 0; background: none; color: var(--iu-muted); font: 600 11px 'Inter', system-ui, sans-serif; }
+.im-tabs button.on { color: var(--iu-gold); background: rgba(224, 180, 76, .09); }
+.im-tabs button.on::before { content: ''; position: absolute; top: -1px; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--iu-gold); }
+.im-dot { position: absolute; top: 9px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--iu-neg); border: 2px solid #1a150f; }
+.im-dot.gold { background: var(--iu-gold); }
+
+/* ---------- tiroir ---------- */
+.im-sheet { position: absolute; left: 0; right: 0; bottom: calc(var(--im-tabs) + var(--im-safe-b)); z-index: 8; display: flex; flex-direction: column; max-height: min(62%, calc(100% - var(--im-hud) - var(--im-safe-t) - var(--im-tabs) - var(--im-safe-b) - 56px)); background: var(--iu-panel); border-top: 1px solid var(--iu-gold); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 34px rgba(0,0,0,.55); animation: im-up .2s ease-out; }
+.im-sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 4px 14px; border-bottom: 1px solid var(--iu-line); }
+.im-sheet-head h3 { margin: 0; font-size: 16px; color: var(--iu-gold); letter-spacing: .02em; }
+.im-close { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--iu-muted); font-size: 28px; line-height: 1; }
+.im-sheet-body { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 14px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.im-sheet-body h4 { margin: 2px 0 0; font-size: 13px; color: var(--iu-gold); }
+.im-sheet-body .iu-tabs { gap: 5px; }
+.im-sheet-body .iu-tabs button { min-height: 40px; padding: 0 2px; font-size: 12.5px; border-radius: 8px; }
+.im-sheet-body .iu-btn { min-height: 44px; justify-content: center; font-size: 14px; border-radius: 8px; }
+.im-sheet-body .iu-btn.small { min-width: 44px; min-height: 40px; font-size: 17px; }
+.im-sheet-body .iu-mgmt { grid-template-columns: 1fr; gap: 8px; }
+.im-sheet-body .iu-mgmt > div { gap: 8px; font-size: 14px; }
+.im-sheet-body .iu-mgmt b { min-width: 46px; font-size: 15px; }
+.im-sheet-body .iu-rome { padding: 10px 12px; font-size: 13.5px; }
+.im-sheet-body .iu-rome .iu-btn.small { font-size: 14px; padding: 0 14px; }
+.im-sheet-body .iu-bar { grid-template-columns: 86px 1fr; font-size: 13px; margin: 6px 0; }
+.im-sheet-body .track { height: 20px; } .im-sheet-body .track em { font-size: 12px; line-height: 19px; }
+.im-sheet-body .iu-lbar { grid-template-columns: 104px 1fr 42px; font-size: 12.5px; margin: 5px 0; }
+.im-sheet-body .iu-events p { font-size: 13px; }
+.im-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.im-lang { width: 100%; min-height: 44px; font-size: 14px; }
+.im-when { margin: 0; font: 700 14px 'Cinzel', Georgia, serif; color: var(--iu-gold); }
+/* cartes de bâtiments : nom et coût */
+.im-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.im-tools button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 52px; padding: 6px 12px; text-align: left; color: var(--iu-text); background: linear-gradient(#3a2f23, #2a2219); border: 1px solid var(--iu-line); border-radius: 10px; font: inherit; }
+.im-tools button b { font-size: 14px; line-height: 1.2; }
+.im-tools button small { font-size: 12px; color: var(--iu-gold); }
+.im-tools button.on { border-color: var(--iu-gold); background: linear-gradient(#6b4f22, #4b3716); }
+.im-tools button:disabled { opacity: .45; } .im-tools button:disabled small { color: var(--iu-muted); }
+/* calques */
+.im-layers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.im-layers button { min-height: 42px; padding: 4px 8px; color: var(--iu-text); background: #2a2219; border: 1px solid var(--iu-line); border-radius: 8px; font: 500 13px 'Inter', system-ui, sans-serif; }
+.im-layers button.on { border-color: var(--iu-gold); background: #3d2f1c; color: #fff4d6; }
+
+/* ---------- fiche : outil en main, bâtiment touché ---------- */
+.im-ctx { position: absolute; left: 8px; right: 8px; bottom: calc(var(--im-tabs) + var(--im-safe-b) + 8px); z-index: 7; display: flex; align-items: center; gap: 8px; max-height: 40%; padding: 8px 8px 8px 12px; background: rgba(28, 23, 18, .96); border: 1px solid var(--iu-gold); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.5); animation: im-up .18s ease-out; }
+.im-ctx.info { align-items: flex-start; }
+.im-ctx-text { flex: 1; min-width: 0; max-height: 100%; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; align-self: stretch; }
+.im-ctx-text b { font-size: 14.5px; color: #fff4d6; }
+.im-ctx-text small { font-size: 12.5px; line-height: 1.35; }
+.im-ctx:not(.info) .im-ctx-text small.muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.im-cancel { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid #c9533f; border-radius: 999px; background: rgba(122, 31, 25, .95); color: #fff4d6; font: 600 14px 'Inter', system-ui, sans-serif; white-space: nowrap; }
+
+/* ---------- caméra d'une main ---------- */
+.im-cam { position: absolute; right: 8px; top: calc(var(--im-hud) + var(--im-safe-t) + 10px); z-index: 4; display: flex; flex-direction: column; gap: 6px; }
+.im-cam button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--iu-line); border-radius: 12px; background: rgba(28, 23, 18, .86); color: var(--iu-text); box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+.im-cam button:active, .im-tools button:active, .im-layers button:active, .im-speed button:active { filter: brightness(1.25); }
+
+/* ---------- surcouches de la carte, version téléphone ---------- */
+.iu-mobile .iu-cancel { display: none; }
+.iu-mobile .iu-minimap { left: 8px; top: 8px; bottom: auto; width: 132px; height: 99px; }
+.iu-mobile .iu-msgs, .iu-mobile .iu-msgs.wide { left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
+.iu-mobile .iu-msgs p { font-size: 12px; }
+.iu-mobile .iu-msgs p:nth-last-child(n + 3) { display: none; }   /* les deux derniers messages seulement */
+.iu-mobile:has(.im-sheet, .im-ctx) .iu-msgs { display: none; }   /* place au tiroir et à la fiche */
+.iu-mobile .iu-flash { top: 10px; max-width: calc(100% - 120px); font-size: 13px; }
+.iu-mobile .iu-pause { top: 54px; font-size: 18px; }
+.iu-mobile .iu-lost h2 { font-size: 22px; padding: 0 16px; }
+
+/* ---------- fenêtres en plein écran ---------- */
+.iu-mobile .iu-modal-bg { padding: 0; z-index: 12; }
+.iu-mobile .iu-modal, .iu-mobile .iu-modal.wide { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
+.iu-mobile .iu-modal header { padding: calc(8px + var(--im-safe-t)) 8px 8px 14px; font-size: 16px; }
+.iu-mobile .iu-modal header .x { width: 44px; height: 44px; font-size: 28px; }
+.iu-mobile .iu-modal .body { flex: 1; padding: 12px 14px; font-size: 14px; -webkit-overflow-scrolling: touch; }
+.iu-mobile .iu-modal footer { flex-wrap: wrap; padding: 10px 14px calc(10px + var(--im-safe-b)); }
+.iu-mobile .iu-modal footer .iu-btn { flex: 1; min-height: 46px; justify-content: center; font-size: 15px; }
+.iu-mobile .iu-cols { grid-template-columns: 1fr; gap: 4px; }
+/* commerce : une carte par marchandise au lieu d'un tableau de dix colonnes */
+.iu-mobile .iu-table thead { display: none; }
+.iu-mobile .iu-table, .iu-mobile .iu-table tbody { display: block; }
+.iu-mobile .iu-table tr { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px 6px; margin-bottom: 10px; padding: 10px; background: var(--iu-panel2); border: 1px solid var(--iu-line); border-radius: 10px; }
+.iu-mobile .iu-table td { grid-column: span 2; padding: 0; border: 0; white-space: nowrap; font-size: 13px; }
+.iu-mobile .iu-table td[data-l]::before { content: attr(data-l); display: block; font-size: 9.5px; letter-spacing: .02em; text-transform: uppercase; color: var(--iu-muted); }
+.iu-mobile .iu-table td:first-child { grid-column: 1 / 11; font-weight: 700; font-size: 14.5px; }
+.iu-mobile .iu-table td.act { grid-column: span 5; }
+.iu-mobile .iu-table td.act .iu-btn { width: 100%; min-height: 42px; justify-content: center; font-size: 13px; }
+
+/* ---------- téléphone à l'horizontale : rail d'onglets à droite, tiroir sur le côté ---------- */
+.iu-root.iu-mobile.paysage { --im-tabs: 62px; --im-hud: 46px; --im-safe-r: env(safe-area-inset-right, 0px); --im-safe-l: env(safe-area-inset-left, 0px);
+  grid-template-columns: minmax(0, 1fr) calc(var(--im-tabs) + var(--im-safe-r)); grid-template-rows: calc(var(--im-hud) + var(--im-safe-t)) minmax(0, 1fr); }
+.iu-mobile.paysage .iu-map { grid-column: 1; grid-row: 2; }
+.iu-mobile.paysage:has(.iu-menu) .iu-map { grid-column: 1 / 3; grid-row: 1 / 3; }
+.iu-mobile.paysage .im-hud { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: calc(4px + var(--im-safe-t)) 8px 4px calc(8px + var(--im-safe-l)); }
+.iu-mobile.paysage .im-stats { flex: 1; min-width: 0; display: flex; gap: 4px; }
+.iu-mobile.paysage .im-stats > div { flex: 0 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 5px; padding: 4px 7px; overflow: hidden; }
+.iu-mobile.paysage .im-stats > div:not(:first-child) em { display: none; }   /* seul le solde mensuel reste affiché */
+.iu-mobile.paysage .im-stats small { font-size: 9.5px; flex: 0 1 auto; min-width: 0; }   /* le libellé se raccourcit avant le chiffre */
+.iu-mobile.paysage .im-stats b { font-size: 13.5px; flex: none; }
+.iu-mobile.paysage .im-stats em { flex: none; }
+.iu-mobile.paysage .im-time { flex: none; }
+.iu-mobile.paysage .im-date { font-size: 12.5px; }
+@media (max-width: 719px) { .iu-mobile.paysage .im-date { display: none; } }   /* petit téléphone : la date reste lisible dans l'onglet Objectifs */
+.iu-mobile.paysage .im-speed button { min-width: 38px; height: 34px; }
+.iu-mobile.paysage .im-tabs { grid-column: 2; grid-row: 1 / 3; grid-template-columns: 1fr; grid-template-rows: repeat(5, 1fr); padding: var(--im-safe-t) var(--im-safe-r) var(--im-safe-b) 0; border-top: 0; border-left: 1px solid var(--iu-gold); }
+.iu-mobile.paysage .im-tabs button { min-height: 0; font-size: 10.5px; }
+.iu-mobile.paysage .im-tabs button.on::before { top: 22%; bottom: 22%; left: -1px; right: auto; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
+.iu-mobile.paysage .im-sheet { left: auto; top: 0; bottom: 0; right: calc(var(--im-tabs) + var(--im-safe-r)); width: min(340px, 56%); max-height: none; border-top: 0; border-left: 1px solid var(--iu-gold); border-radius: 16px 0 0 16px; box-shadow: -12px 0 34px rgba(0,0,0,.55); animation-name: im-side; }
+.iu-mobile.paysage .im-sheet-body { padding-bottom: calc(14px + var(--im-safe-b)); }
+.iu-mobile.paysage .im-ctx { left: calc(8px + var(--im-safe-l)); right: auto; bottom: calc(8px + var(--im-safe-b)); width: min(440px, calc(100% - var(--im-tabs) - var(--im-safe-r) - 80px)); max-height: 46%; }
+.iu-mobile.paysage .im-cam { right: calc(var(--im-tabs) + var(--im-safe-r) + 8px); top: calc(var(--im-hud) + var(--im-safe-t) + 8px); flex-direction: row; }
+.iu-mobile.paysage .im-cam button { width: 42px; height: 42px; }
+.iu-mobile.paysage .iu-minimap { left: calc(8px + var(--im-safe-l)); width: 120px; height: 90px; }
+.iu-mobile.paysage .iu-msgs, .iu-mobile.paysage .iu-msgs.wide { left: calc(8px + var(--im-safe-l)); max-width: 70%; }
+.iu-mobile.paysage .iu-flash { top: 8px; max-width: 52%; }
+.iu-mobile.paysage .iu-pause { top: 44px; }
+
+@keyframes im-up { from { opacity: 0; transform: translateY(14px); } }
+@keyframes im-side { from { opacity: 0; transform: translateX(14px); } }
+@media (prefers-reduced-motion: reduce) { .im-sheet, .im-ctx { animation: none; } }

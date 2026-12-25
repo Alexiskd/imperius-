@@ -7,6 +7,7 @@ import { TopBar, SidePanel, Messages, Flash } from './ui/Panels.jsx';
 import { Modal } from './ui/Modals.jsx';
 import { Minimap } from './ui/Minimap.jsx';
 import { Menu } from './ui/Menu.jsx';
+import { MobileUI, usePhone } from './ui/Mobile.jsx';
 import { saveGame, loadGame, hasSave, loadProgress, saveProgress, exportSave, chargerSauvegardeBP } from './saves.js';
 import { TOOL_NONE, TOOL_CLEAR, MONTH_SECONDS, HOTKEYS, areaTool, OVERLAYS } from './constants.js';
 
@@ -38,6 +39,8 @@ export default function GameApp() {
   // Écran tactile ou étroit (smartphone) : minicarte masquée au départ, contrôles au doigt.
   const [miniOn, setMiniOn] = useState(() => !IS_SMALL());
   const [progress, setProgress] = useState(loadProgress);
+  // Téléphone : 'portrait' ou 'paysage' (interface smartphone), null sur ordinateur et tablette.
+  const phone = usePhone();
   const ui = useRef({ speed: 1, tool: TOOL_NONE, modal: null, state: 'menu', acc: 0, keys: new Set(), drag: null, mouse: null, lastYear: 1, victorySeen: false });
   ui.current.speed = speed; ui.current.tool = tool; ui.current.modal = modal; ui.current.state = state;
 
@@ -49,7 +52,8 @@ export default function GameApp() {
     gameRef.current = game;
     rendRef.current.setGame(game);
     rendRef.current.centerOn(18, game.EntryY);
-    rendRef.current.cam.dist = 28;
+    // Téléphone tenu à la verticale : vue étroite, la caméra recule pour montrer autant de terrain.
+    rendRef.current.cam.dist = window.innerHeight > window.innerWidth * 1.2 ? 36 : 28;
     ui.current.lastYear = game.year();
     ui.current.victorySeen = game.Won;
     ui.current.inGame = true;
@@ -64,7 +68,8 @@ export default function GameApp() {
 
   // menu de fond : une province libre qui sert de décor
   useEffect(() => {
-    const r = new CityRenderer(canvasRef.current, { shadows: true });
+    // Smartphone : rendu allégé (moins de pixels, ombres plus légères) pour ménager la batterie et la fluidité.
+    const r = new CityRenderer(canvasRef.current, { shadows: true, light: IS_SMALL() });
     rendRef.current = r;
     const bg = new Game(-1, 7);
     gameRef.current = bg;
@@ -385,10 +390,13 @@ export default function GameApp() {
     resume: () => { setState('play'); setSpeed(1); },
   };
 
+  // Quitte l'outil ou la sélection en cours (bouton « Annuler », fermeture d'une fiche).
+  const cancel = () => { setToolState(TOOL_NONE); setSelected(0); ui.current.drag = null; };
+
   const game = gameRef.current;
   const inPlay = state === 'play' && game;
   return (
-    <div className="iu-root">
+    <div className={`iu-root ${phone ? `iu-mobile ${phone}` : ''}`}>
       <div className="iu-map" ref={wrapRef}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp}
         onMouseLeave={() => { ui.current.mouse = null; }}
@@ -399,7 +407,7 @@ export default function GameApp() {
           <div className="iu-cursor-tip" style={{ left: ui.current.cursor.x + 16, top: ui.current.cursor.y + 10 }}>{ui.current.preview}</div>
         )}
         {inPlay && (tool !== TOOL_NONE || selected !== 0) && (
-          <button type="button" className="iu-cancel" onClick={() => { setToolState(TOOL_NONE); setSelected(0); ui.current.drag = null; }}>✕ Annuler</button>
+          <button type="button" className="iu-cancel" onClick={cancel}>✕ Annuler</button>
         )}
         {inPlay && <Messages game={game} wide={!miniOn} />}
         {inPlay && <Flash flash={flash} />}
@@ -409,10 +417,15 @@ export default function GameApp() {
           <div className="iu-lost"><h2>César vous a relevé de vos fonctions</h2><button type="button" onClick={actions.menu}>Retour au menu</button></div>
         )}
       </div>
-      {inPlay && (
+      {inPlay && phone && (
+        <MobileUI game={game} layout={phone} speed={speed} setSpeed={setSpeed} overlay={overlay} setOverlay={setOverlay} actions={actions} setModal={setModal}
+          cat={cat} setCat={setCat} tool={tool} selectTool={selectTool} cancel={cancel} selected={selected} act={act}
+          miniOn={miniOn} setMiniOn={setMiniOn} camera={rendRef.current} preview={ui.current.preview} />
+      )}
+      {inPlay && !phone && (
         <TopBar game={game} speed={speed} setSpeed={setSpeed} overlay={overlay} setOverlay={setOverlay} actions={actions} setModal={setModal} setHoverTip={setHoverTip} />
       )}
-      {inPlay && (
+      {inPlay && !phone && (
         <SidePanel game={game} cat={cat} setCat={setCat} tool={tool} selectTool={selectTool} selected={selected}
           hoverTip={hoverTip} setHoverTip={setHoverTip} act={act} setModal={setModal} miniOn={miniOn} setMiniOn={setMiniOn} />
       )}

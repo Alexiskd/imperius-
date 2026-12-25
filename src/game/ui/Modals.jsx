@@ -20,7 +20,7 @@ function Help({ close }) {
     <Frame title="Guide du gouverneur" close={close} footer={<button type="button" className="iu-btn" onClick={close}>Fermer</button>}>
       <h4>Commandes</h4>
       <p>Caméra : ZQSD (ou WASD) et flèches pour se déplacer, molette pour zoomer, clic droit glissé pour tourner (ou A/E), clic molette glissé pour déplacer. Clic sur la minicarte pour s’y rendre. Tab : minicarte.</p>
-      <p>Sur smartphone : un doigt pour déplacer la carte et toucher un bâtiment ; deux doigts pour zoomer (pincer) et tourner la vue. Avec un outil, posez le doigt, glissez pour placer ou tracer, levez pour construire ; « ✕ Annuler » quitte l’outil. Le panneau de construction se déplie en bas de l’écran.</p>
+      <p>Sur smartphone : un doigt pour déplacer la carte et toucher un bâtiment ; deux doigts pour zoomer (pincer) et tourner la vue, ou les boutons + − et flèches sur la carte. Les onglets Bâtir, Cité, Objectifs, Carte et Menu ouvrent chacun un tiroir. Avec un outil, posez le doigt, glissez pour placer ou tracer, levez pour construire ; « ✕ Annuler » quitte l’outil.</p>
       <p>Clic gauche : construire ou inspecter. Clic droit ou Échap : annuler. Espace : pause. 1 à 4 : vitesse. O : calques. M : commerce. K : conseillers. Ctrl+S : sauvegarder.</p>
       <p>Raccourcis : R route, X déblayer, I logement, P puits, F ferme, C marché, T temple, J jardin. Logements, jardins et cyprès se posent en rectangle : cliquez puis glissez.</p>
       <h4>Bâtir une cité</h4>
@@ -48,15 +48,15 @@ function Trade({ game: g, act, close }) {
           {Array.from({ length: NUM_GOODS }, (_, gd) => (
             <tr key={gd}>
               <td><i className="dot" style={{ background: GOODS[gd].color }} />{GOODS[gd].name}</td>
-              <td className={!GOODS[gd].food && g.Stock[gd] >= g.cap(gd) * 0.98 ? 'warn' : ''}>{fmt(g.Stock[gd])}</td>
-              <td className="pos">{fmt(g.LastProd[gd])}</td>
-              <td className="neg">{fmt(g.LastCons[gd])}</td>
-              <td>{GOODS[gd].sell} dn</td>
-              <td>{GOODS[gd].buy} dn</td>
-              <td><button type="button" className="iu-btn small" disabled={!g.TradeCap} onClick={() => act((gg) => gg.sell(gd, 10))}>Vendre 10</button></td>
-              <td><button type="button" className="iu-btn small" disabled={!g.TradeCap} onClick={() => act((gg) => gg.sell(gd, 50))}>Vendre 50</button></td>
-              <td><button type="button" className="iu-btn small" disabled={!g.TradeCap} onClick={() => act((gg) => gg.buy(gd, 10))}>Acheter 10</button></td>
-              <td><button type="button" className={`iu-btn small ${g.AutoExport[gd] ? 'on' : ''}`} disabled={!g.TradeCap}
+              <td data-l="Stock" className={!GOODS[gd].food && g.Stock[gd] >= g.cap(gd) * 0.98 ? 'warn' : ''}>{fmt(g.Stock[gd])}</td>
+              <td data-l="Prod/mois" className="pos">{fmt(g.LastProd[gd])}</td>
+              <td data-l="Conso/mois" className="neg">{fmt(g.LastCons[gd])}</td>
+              <td data-l="Vente">{GOODS[gd].sell} dn</td>
+              <td data-l="Achat">{GOODS[gd].buy} dn</td>
+              <td className="act"><button type="button" className="iu-btn small" disabled={!g.TradeCap} onClick={() => act((gg) => gg.sell(gd, 10))}>Vendre 10</button></td>
+              <td className="act"><button type="button" className="iu-btn small" disabled={!g.TradeCap} onClick={() => act((gg) => gg.sell(gd, 50))}>Vendre 50</button></td>
+              <td className="act"><button type="button" className="iu-btn small" disabled={!g.TradeCap} onClick={() => act((gg) => gg.buy(gd, 10))}>Acheter 10</button></td>
+              <td className="act"><button type="button" className={`iu-btn small ${g.AutoExport[gd] ? 'on' : ''}`} disabled={!g.TradeCap}
                 title="Exporter automatiquement le surplus chaque mois (garde la moitié du stockage)"
                 onClick={() => act((gg) => { gg.AutoExport[gd] = !gg.AutoExport[gd]; return ''; })}>Export auto : {g.AutoExport[gd] ? 'oui' : 'non'}</button></td>
             </tr>

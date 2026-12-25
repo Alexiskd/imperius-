@@ -80,10 +80,11 @@ function pieceMatrix(pc, bx, bz, lift = 0) {
 }
 
 export class CityRenderer {
-  constructor(canvas, { shadows = true, preserve = false } = {}) {
+  // light : rendu allégé pour smartphone (densité de pixels plafonnée à 1,5, carte d'ombres de 1024 au lieu de 2048).
+  constructor(canvas, { shadows = true, preserve = false, light = false } = {}) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: preserve, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(Math.min(light ? 1.5 : 2, window.devicePixelRatio || 1));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = shadows;
@@ -99,7 +100,7 @@ export class CityRenderer {
     this.scene.add(new THREE.HemisphereLight(0xe4eef8, 0x5a4a32, 1.1));
     this.sun = new THREE.DirectionalLight(0xfff0d8, 2.0);
     this.sun.castShadow = shadows;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(light ? 1024 : 2048, light ? 1024 : 2048);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
     this.scene.add(this.sun, this.sun.target);
