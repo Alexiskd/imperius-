@@ -1,8 +1,12 @@
-// Page d'accueil : vidéo de présentation en motion design, présentation du jeu et bouton « Jouer » (le jeu est gratuit).
+// Page d'accueil : vidéo de présentation en motion design, présentation du jeu, bouton « Jouer » (le jeu est gratuit)
+// et fenêtre de dons (facultatifs), sur le modèle de GobaiWebService.
 import { useCallback, useEffect, useState } from 'react';
 import { SCENARIOS } from '../game/engine/defs.js';
 import { LangSelect } from '../i18n/index.js';
 import { MentionsLegales } from '../legal/MentionsLegales.jsx';
+import { Dons } from '../dons/Dons.jsx';
+import { hasDonationReturn } from '../dons/retour.js';
+import { ORIGINE } from '../config.js';
 import { FAQ, GENRE } from './referencement.js';
 
 const FEATURES = [
@@ -21,9 +25,15 @@ export default function Home() {
   // Fenêtre des mentions légales (contient l'easter egg « start »).
   const [legal, setLegal] = useState(false);
 
-  // #mentions-legales dans l'adresse : ouvre la fenêtre des mentions légales.
+  // Fenêtre de dons : ouverte d'emblée au retour de la page de paiement Stripe (index.html?don=merci ou ?don=annule).
+  const [don, setDon] = useState(hasDonationReturn);
+
+  // #mentions-legales ou #don dans l'adresse (liens de la page) : ouvre la fenêtre correspondante.
   useEffect(() => {
-    const check = () => { if (window.location.hash === '#mentions-legales') setLegal(true); };
+    const check = () => {
+      if (window.location.hash === '#mentions-legales') setLegal(true);
+      if (window.location.hash === '#don') setDon(true);
+    };
     check();
     window.addEventListener('hashchange', check);
     return () => window.removeEventListener('hashchange', check);
@@ -31,6 +41,11 @@ export default function Home() {
   const closeLegal = useCallback(() => {
     setLegal(false);
     if (window.location.hash === '#mentions-legales') window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }, []);
+
+  const closeDon = useCallback(() => {
+    setDon(false);
+    if (window.location.hash === '#don') window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }, []);
 
   return (
@@ -43,6 +58,7 @@ export default function Home() {
           <a href="#genre">Genre</a>
           <a href="#prix">Gratuit</a>
           <a href="#faq">FAQ</a>
+          <a href="#don">Faire un don</a>
         </nav>
         <LangSelect className="nav-lang" />
         <Cta />
@@ -59,6 +75,7 @@ export default function Home() {
               <a className="btn ghost big" href="#jeu">Découvrir</a>
             </div>
             <p className="small muted">Gratuit · sans inscription · jouable dans le navigateur</p>
+            <p className="small muted">{ORIGINE}</p>
           </div>
           <figure className="hero-video">
             <video src="./video/presentation.mp4" poster="./video/poster.jpg" autoPlay muted loop playsInline controls preload="metadata"
@@ -99,6 +116,7 @@ export default function Home() {
         <section id="genre" className="genre">
           <h2 className="section-title">{GENRE.titre}</h2>
           {GENRE.paragraphes.map((p) => <p key={p}>{p}</p>)}
+          <p>{GENRE.origine}</p>
           <p className="small muted">{GENRE.marques}</p>
         </section>
 
@@ -114,6 +132,7 @@ export default function Home() {
               <li>Mises à jour du jeu incluses</li>
             </ul>
             <Cta big />
+            <a className="btn ghost big" href="#don">Faire un don</a>
             <p className="small muted data-note">Toutes les données de sauvegarde de partie sont utilisées à des fins d’apprentissage de modèles d’IA, dans le but d’améliorer leurs performances de représentation d’arborescences de données.</p>
           </div>
         </section>
@@ -132,10 +151,12 @@ export default function Home() {
       <footer className="foot">
         <span>© {new Date().getFullYear()} Imperium Urbis</span>
         <a className="muted foot-link" href="#mentions-legales" onClick={(e) => { e.preventDefault(); setLegal(true); }}>Mentions légales</a>
+        <a className="muted foot-link" href="#don">Faire un don</a>
         <span className="muted">React · Three.js</span>
       </footer>
 
       <MentionsLegales open={legal} onClose={closeLegal} />
+      <Dons open={don} onClose={closeDon} />
     </>
   );
 }

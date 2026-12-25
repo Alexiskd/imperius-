@@ -2,6 +2,7 @@
 // mots-clés, foire aux questions (affichée ET publiée en données structurées FAQPage), texte « genre ».
 // Les noms de jeux cités (SimCity, Les Sims, Caesar, Cities: Skylines…) servent uniquement à situer le
 // genre : marques de leurs propriétaires, sans lien avec Imperium Urbis (mention affichée sur la page).
+import { ORIGINE } from '../config.js';
 
 // Mots-clés, du plus large au plus précis. Sert à la balise <meta name="keywords"> (ignorée par Google,
 // lue par Bing, Yandex et certains annuaires) et de liste de travail pour les textes de la page.
@@ -43,6 +44,8 @@ export const MOTS_CLES_META = [
 ];
 
 export const GENRE = {
+  // Origine du jeu : recréation inspirée de Caesar IV, créée à l'aide de l'IA.
+  origine: ORIGINE,
   titre: 'Un city-builder en ligne, dans la lignée de SimCity et Caesar',
   paragraphes: [
     'Vous aimez les jeux de construction de ville comme SimCity, Caesar III, Caesar IV, Pharaoh ou Cities: Skylines ? Imperium Urbis reprend ce qui fait le sel du genre — tracer des routes, zoner des quartiers, équilibrer l’économie, répondre aux besoins des habitants — et le transpose dans la Rome antique.',
@@ -54,6 +57,7 @@ export const GENRE = {
 
 export const FAQ = [
   ['Imperium Urbis est-il un jeu comme SimCity ?', 'Oui, c’est un city-builder : vous tracez routes et quartiers, gérez l’eau, la nourriture, l’économie et les services publics, comme dans SimCity. La différence : tout se passe dans la Rome antique, avec des chaînes de production, des monuments et une campagne en quatre provinces, à la manière de Caesar III et Caesar IV.'],
+  ['Imperium Urbis est-il un jeu officiel de la série Caesar ?', `Non. ${ORIGINE} C’est un jeu indépendant, sans lien avec les éditeurs de la série Caesar.`],
   ['Peut-on jouer en ligne sans téléchargement ?', 'Oui. Imperium Urbis est un jeu sur navigateur : il tourne dans Chrome, Edge, Firefox ou Safari récents grâce à WebGL, sans rien installer, sur ordinateur comme sur smartphone ou tablette (commandes tactiles : glisser, pincer, tourner à deux doigts).'],
   ['Est-ce un jeu de simulation de vie comme Les Sims ?', 'Pas tout à fait : vous ne dirigez pas un personnage, mais toute une ville. On retrouve toutefois l’esprit des Sims dans les besoins des habitants (eau, vivres, temple, école, thermes) qui font évoluer leurs maisons, de la tente à la villa.'],
   ['Imperium Urbis est-il gratuit ?', 'Oui. Le jeu complet est gratuit : la campagne des quatre provinces et la partie libre, sans achat, sans abonnement et sans compte à créer. Cliquez sur « Jouer » et la partie commence.'],

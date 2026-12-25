@@ -67,6 +67,7 @@ export function contenuStatique() {
     '<p>City-builder 3D gratuit, jouable dans le navigateur, sans téléchargement : routes, quartiers, chaînes de production, villas, monuments et campagne de quatre provinces.</p>',
     `<h2>${esc(GENRE.titre)}</h2>`,
     ...GENRE.paragraphes.map((p) => `<p>${esc(p)}</p>`),
+    `<p>${esc(GENRE.origine)}</p>`,
     '<h2>Questions fréquentes</h2>',
     ...FAQ.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`),
     `<p>${esc(GENRE.marques)}</p>`,

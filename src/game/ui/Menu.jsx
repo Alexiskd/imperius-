@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SCENARIOS } from '../engine/defs.js';
 import { hasSave, listerSauvegardesBP } from '../saves.js';
 import { LangSelect } from '../../i18n/index.js';
+import { ORIGINE } from '../../config.js';
 
 export function Menu({ progress, actions, canResume }) {
   const [view, setView] = useState('main');
@@ -74,6 +75,7 @@ export function Menu({ progress, actions, canResume }) {
         )}
         <LangSelect className="iu-select iu-menu-lang" />
         <p className="iu-menu-foot muted small">Les parties sont sauvegardées dans ce navigateur et copiées en ligne. Les fichiers exportés sont compatibles avec ImperiumUrbis.exe.</p>
+        <p className="iu-menu-foot muted small">{ORIGINE}</p>
       </div>
     </div>
   );

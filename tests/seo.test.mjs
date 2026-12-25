@@ -24,6 +24,7 @@ assert.ok(!/%[A-Z_]+%/.test(html) && !html.includes('GOOGLE_VERIFICATION') && !h
 assert.match(html, /<title>[^<]*jeu de construction de ville en ligne gratuit[^<]*SimCity[^<]*<\/title>/);
 assert.match(html, /<meta name="keywords" content="Imperium Urbis, jeu en ligne, [^"]*jeu comme SimCity[^"]*" \/>/);
 assert.match(html, /<div id="root"><h1>[^<]+<\/h1>/);
+assert.match(html, /<p>Imperium Urbis est une recréation inspirée du jeu Caesar IV, créée à l’aide de l’IA\.<\/p>/); // origine du jeu, lisible sans JavaScript
 assert.ok(MOTS_CLES_META.length <= 25 && MOTS_CLES_LISTE.length >= 60);
 const blocs = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const faq = blocs.find((b) => b['@type'] === 'FAQPage');
