@@ -1,5 +1,5 @@
 // Référencement (SEO), appliqué au build par vite.config.js :
-// - remplace %SITE_URL%, %PRIX%, %MOTS_CLES% et %GOOGLE_VERIFICATION% dans les pages HTML ;
+// - remplace %SITE_URL%, %MOTS_CLES% et %GOOGLE_VERIFICATION% dans les pages HTML ;
 // - insère la FAQ en données structurées (FAQPage) et un texte de page lisible sans JavaScript
 //   (remplacé par React au chargement : même contenu que la page affichée) ;
 // - écrit robots.txt et sitemap.xml (avec la vidéo de présentation) à la racine de dist/.
@@ -8,9 +8,8 @@
 
 export function seoConfig(env = process.env) {
   const site = (env.SITE_URL || env.PUBLIC_URL || 'https://gobaispace.info').replace(/\/+$/, '');
-  const price = Number(env.PRIX || env.VITE_PRIX || 13.5).toFixed(2);
   const google = (env.GOOGLE_SITE_VERIFICATION || '').trim();
-  return { site, price, google };
+  return { site, google };
 }
 
 import { FAQ, GENRE, MOTS_CLES_META } from '../src/home/referencement.js';
@@ -65,7 +64,7 @@ export function faqJsonLd() {
 export function contenuStatique() {
   return [
     '<h1>Imperium Urbis — jeu de construction de ville en ligne dans la Rome antique</h1>',
-    '<p>City-builder 3D jouable dans le navigateur, sans téléchargement : routes, quartiers, chaînes de production, villas, monuments et campagne de quatre provinces.</p>',
+    '<p>City-builder 3D gratuit, jouable dans le navigateur, sans téléchargement : routes, quartiers, chaînes de production, villas, monuments et campagne de quatre provinces.</p>',
     `<h2>${esc(GENRE.titre)}</h2>`,
     ...GENRE.paragraphes.map((p) => `<p>${esc(p)}</p>`),
     '<h2>Questions fréquentes</h2>',
@@ -83,7 +82,6 @@ export function seoPlugin(env = process.env) {
       order: 'pre',
       handler: (html) => html
         .replaceAll('%SITE_URL%', cfg.site)
-        .replaceAll('%PRIX%', cfg.price)
         .replaceAll('%MOTS_CLES%', esc(MOTS_CLES_META.join(', ')))
         .replace('<!--FAQ_LD-->', faqJsonLd())
         .replace('<!--CONTENU_STATIQUE-->', contenuStatique())

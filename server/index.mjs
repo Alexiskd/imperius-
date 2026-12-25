@@ -1,12 +1,11 @@
-// Serveur d'Imperium Urbis : sert le site construit (dist/) et l'API d'achat Stripe.
-// La clé secrète Stripe (STRIPE_SECRET_KEY) ne quitte jamais le serveur.
+// Serveur d'Imperium Urbis : sert le site construit (dist/), l'API des sauvegardes et celle des dons.
+// Le jeu est gratuit : jeu.html est servi à tout le monde, sans achat ni compte.
+// Un cookie signé (HttpOnly) porte l'identifiant anonyme du joueur, créé à sa première visite,
+// pour qu'il retrouve ses sauvegardes en ligne. La clé secrète Stripe (STRIPE_SECRET_KEY) ne sert
+// qu'aux dons et ne quitte jamais le serveur.
 //
-//   GET  /api/achat/config   → { enabled, environment, price, currency, owned, access }
-//                              owned : jeu acheté (session Stripe) ; access : jeu jouable (achat ou easter egg)
-//   POST /api/achat/commande → crée une session Stripe Checkout → { id, url }
-//   POST /api/achat/capture  → { id } : vérifie la session auprès de Stripe, pose le cookie signé → { ok }
-//   POST /api/achat/oeuf     → easter egg des mentions légales : accès gratuit (cookie signé d'un joueur anonyme) → { ok }
-//   GET  /jeu.html           → le jeu, seulement avec un cookie valide, achat ou easter egg (sinon /index.html#acheter)
+//   GET  /jeu.html          → le jeu, pour tous ; pose le cookie du joueur s'il n'en a pas encore
+//   /api/sauvegardes…       → sauvegardes en ligne du joueur (voir server/sauvegardes.mjs)
 // Dons (méthode reprise de GobaiWebService) : montant libre validé côté serveur, page de paiement hébergée par Stripe.
 //   GET  /api/dons/config   → { enabled, environment, minAmount }
 //   POST /api/dons/commande → { montant } crée la page de paiement d'un don → { id, url }
@@ -42,18 +41,17 @@ loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)));
 const ROOT = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
 const PORT = Number(process.env.PORT || 3000);
 const KEY = (process.env.STRIPE_SECRET_KEY || '').trim();
-// Prix en euros (centimes calculés côté serveur : le client ne choisit jamais le montant).
-const PRICE = Number(process.env.PRIX || process.env.VITE_PRIX || 13.5);
-const CENTS = Math.round(PRICE * 100);
+// Nom du cookie du joueur. Le nom d'origine (« achat ») est gardé : les joueurs déjà venus conservent
+// leur identifiant, donc leurs sauvegardes en ligne.
 const COOKIE = 'imperium_achat';
 const MAX_AGE = 400 * 24 * 3600; // plafond des navigateurs
 // Clé de signature du cookie : COOKIE_SECRET, sinon dérivée de la clé Stripe.
 const SIGN_KEY = process.env.COOKIE_SECRET || createHmac('sha256', 'imperium-urbis-cookie').update(KEY || 'dev').digest('hex');
+// Session Stripe « cs_… » : identifiant d'un don, et identifiant des joueurs venus quand le jeu était payant.
 export const SESSION_ID = /^cs_(test|live)_[A-Za-z0-9]{8,250}$/;
-// Joueur anonyme entré par l'easter egg des mentions légales : « j_ » puis 24 caractères base64url.
+// Joueur anonyme : « j_ » puis 24 caractères base64url.
 export const JOUEUR_ID = /^j_[A-Za-z0-9_-]{24}$/;
 export const nouveauJoueur = () => `j_${randomBytes(18).toString('base64url')}`;
-const FREE = process.env.ACCES_LIBRE === '1';
 
 // ---------- dons (méthode de GobaiWebService : Stripe Checkout hébergé) ----------
 // Montant libre en euros, borné et converti en centimes côté serveur : le navigateur ne fixe jamais le prix.
@@ -84,15 +82,17 @@ function readCookie(req) {
   const m = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
   return m ? decodeURIComponent(m.slice(COOKIE.length + 1)) : '';
 }
-// Identifiant contenu dans un cookie signé valide (session Stripe « cs_… » ou joueur de l'easter egg « j_… »), sinon null.
+// Identifiant contenu dans un cookie signé valide (joueur anonyme « j_… » ou ancienne session Stripe « cs_… »), sinon null.
 const cookieId = (req) => { const t = readCookie(req); return checkToken(t) ? t.slice(0, t.lastIndexOf('.')) : null; };
-// owned : jeu réellement acheté (seule une session Stripe compte) → le bouton d'achat disparaît de l'accueil.
-const owned = (req) => FREE || SESSION_ID.test(cookieId(req) || '');
-// access : jeu jouable → achat, ou accès gratuit de l'easter egg (qui laisse le bouton d'achat affiché).
-const access = (req) => FREE || Boolean(cookieId(req));
-// Joueur : la session Stripe de son achat, ou son identifiant anonyme (easter egg), ou « acces-libre » en développement.
+/** Joueur de la requête (identifiant de son cookie signé), ou null s'il n'en a pas. */
 export function joueurDe(req) {
-  return cookieId(req) || (FREE ? 'acces-libre' : null);
+  return cookieId(req);
+}
+// joueurOuNouveau : le joueur de la requête ; à sa première visite, crée un joueur anonyme et pose son cookie signé.
+function joueurOuNouveau(req, res) {
+  let id = cookieId(req);
+  if (!id) { id = nouveauJoueur(); res.setHeader('Set-Cookie', cookieHeader(req, makeToken(id), MAX_AGE)); }
+  return id;
 }
 
 // Base de données BP (DATABASE_URL) : connexion au démarrage ; null si non configurée ou injoignable.
@@ -150,51 +150,12 @@ async function api(req, res, path) {
   if (path === '/api/sauvegardes' || path.startsWith('/api/sauvegardes/')) {
     await bpPrete;
     try {
-      return await routeSauvegardes({ req, res, path, db: bp, joueur: joueurDe(req), readBody, json });
+      return await routeSauvegardes({ req, res, path, db: bp, joueur: joueurOuNouveau(req, res), readBody, json });
     } catch (e) {
       if (e instanceof SyntaxError) return json(res, 400, { error: 'JSON invalide' });
       throw e;
     }
   }
-  if (path === '/api/achat/config' && req.method === 'GET') {
-    return json(res, 200, { enabled: Boolean(KEY), environment: KEY.startsWith('sk_live_') || KEY.startsWith('rk_live_') ? 'live' : 'test', price: PRICE, currency: 'EUR', owned: owned(req), access: access(req) });
-  }
-  if (path === '/api/achat/commande' && req.method === 'POST') {
-    if (!KEY) return json(res, 503, { error: 'Les ventes ne sont pas encore ouvertes.' });
-    const o = origin(req);
-    const s = await stripe('POST', '/checkout/sessions', {
-      mode: 'payment',
-      'line_items[0][quantity]': '1',
-      'line_items[0][price_data][currency]': 'eur',
-      'line_items[0][price_data][unit_amount]': String(CENTS),
-      'line_items[0][price_data][product_data][name]': 'Imperium Urbis — version complète',
-      'line_items[0][price_data][product_data][description]': 'Bâtisseur de cités romaines, jouable dans le navigateur.',
-      success_url: `${o}/achat.html?achat=merci&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${o}/index.html?achat=annule#acheter`,
-      locale: 'fr',
-      'metadata[produit]': 'imperium-urbis',
-    });
-    return json(res, 200, { id: s.id, url: s.url });
-  }
-  if (path === '/api/achat/capture' && req.method === 'POST') {
-    const { id } = await readJson(req);
-    if (typeof id !== 'string' || !SESSION_ID.test(id)) return json(res, 400, { error: 'Identifiant de paiement invalide.' });
-    if (!KEY) return json(res, 503, { error: 'Les ventes ne sont pas encore ouvertes.' });
-    const s = await stripe('GET', `/checkout/sessions/${encodeURIComponent(id)}`);
-    if (s.payment_status !== 'paid' || s.metadata?.produit !== 'imperium-urbis') return json(res, 402, { error: 'Paiement non confirmé par Stripe.' });
-    return json(res, 200, { ok: true, amount: (s.amount_total || 0) / 100 }, { 'Set-Cookie': cookieHeader(req, makeToken(id), MAX_AGE) });
-  }
-  // Easter egg (bouton « start » des mentions légales) : cookie signé avec un identifiant anonyme « j_… ».
-  // Il ouvre le jeu (access) sans compter comme un achat (owned) : l'accueil continue de proposer le paiement.
-  // Un accès déjà valide (achat ou easter egg) est gardé tel quel, pour ne pas séparer le joueur de ses sauvegardes.
-  if (path === '/api/achat/oeuf' && req.method === 'POST') {
-    if (checkToken(readCookie(req))) return json(res, 200, { ok: true });
-    return json(res, 200, { ok: true }, { 'Set-Cookie': cookieHeader(req, makeToken(nouveauJoueur()), MAX_AGE) });
-  }
-  if (path === '/api/achat/oublier' && req.method === 'POST') {
-    return json(res, 200, { ok: true }, { 'Set-Cookie': cookieHeader(req, '', 0) });
-  }
-
   // ---------- dons : même méthode que GobaiWebService ----------
   if (path === '/api/dons/config' && req.method === 'GET') {
     return json(res, 200, { enabled: Boolean(KEY), environment: KEY.startsWith('sk_live_') || KEY.startsWith('rk_live_') ? 'live' : 'test', currency: 'EUR', minAmount: DON_MIN });
@@ -252,7 +213,8 @@ async function api(req, res, path) {
 async function serveFile(req, res, path) {
   if (path === '/' || path === '') path = '/index.html';
   if (path === '/jeu') path = '/jeu.html';
-  if (path === '/jeu.html' && !access(req)) { res.writeHead(302, { Location: '/index.html#acheter', 'Cache-Control': 'no-store' }); return res.end(); }
+  // Le jeu est gratuit : servi à tous. Première visite : cookie du joueur, pour ses sauvegardes en ligne.
+  if (path === '/jeu.html') joueurOuNouveau(req, res);
   // robots.txt et sitemap.xml : générés pour le domaine demandé.
   if (path === '/robots.txt' || path === '/sitemap.xml') {
     const site = { site: origin(req) };

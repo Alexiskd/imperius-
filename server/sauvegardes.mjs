@@ -1,7 +1,7 @@
 // Sauvegardes des joueurs dans la base de données BP (PostgreSQL Render, variable DATABASE_URL).
 // Chaque sauvegarde (manuelle ou automatique) devient un fichier texte « .txt » rangé dans la table
 // imperium_sauvegardes : le contenu est la partie au format JSON de l'exe, stockée telle quelle en texte.
-// Le joueur est identifié par son achat (session Stripe du cookie signé) : chacun ne voit que ses fichiers.
+// Le joueur est identifié par son cookie signé (identifiant anonyme créé à sa première visite) : chacun ne voit que ses fichiers.
 //
 //   POST /api/sauvegardes            { emplacement, contenu } → { id, nom, taille }
 //   GET  /api/sauvegardes            → { sauvegardes: [{ id, nom, emplacement, taille, cree_le }] }
@@ -46,7 +46,7 @@ export function nomFichier(joueur, emplacement, date = new Date()) {
 /** Routes des sauvegardes. `db` : connexion BP (ou null), `joueur` : identifiant du joueur ou null. */
 export async function routeSauvegardes({ req, path, db, joueur, readBody, json, res }) {
   if (!db) return json(res, 503, { error: 'Base de données non configurée (DATABASE_URL).' });
-  if (!joueur) return json(res, 401, { error: 'Achetez le jeu pour enregistrer vos parties.' });
+  if (!joueur) return json(res, 401, { error: 'Joueur inconnu : ouvrez le jeu pour enregistrer vos parties.' });
 
   if (path === '/api/sauvegardes' && req.method === 'POST') {
     const { emplacement, contenu } = JSON.parse(await readBody(req, MAX_TAILLE) || '{}');

@@ -1,5 +1,5 @@
 // Bandeau d'information « données utilisées pour l'entraînement d'IA » : affiché tout en haut de chaque page
-// (accueil, achat, jeu), sur toute la largeur, avec un bouton « × » pour le fermer.
+// (accueil, jeu), sur toute la largeur, avec un bouton « × » pour le fermer.
 // La fermeture est mémorisée (localStorage) : le bandeau ne revient plus, sur aucune page de ce navigateur.
 // Il est fixé au-dessus de tout (position: fixed) ; sa hauteur réelle est publiée dans la variable CSS --db-h
 // pour que la page (barre de navigation, jeu plein écran, sélecteur de langue) se décale en dessous.
