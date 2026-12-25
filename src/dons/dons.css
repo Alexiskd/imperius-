@@ -1,0 +1,31 @@
+/* Fenêtre de dons (modèle : composante Don de GobaiWebService ; base : src/shared/fenetre.css). */
+.dons-titleline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dons-titleline .fen-title { font-size: 17px; }
+.dons-chip { font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #ed6c02; color: #fff; }
+.dons-text { margin: 0; color: #b9ab90; font-size: 14px; }
+.dons-alert { position: relative; padding: 10px 36px 10px 14px; border-radius: 6px; font-size: 14px; }
+.dons-alert button { position: absolute; top: 6px; right: 6px; background: none; border: 0; color: inherit; font-size: 18px; cursor: pointer; opacity: .7; }
+.dons-alert.info { background: rgba(41, 182, 246, .12); color: #b3e5fc; }
+.dons-alert.success { background: rgba(102, 187, 106, .14); color: #c8e6c9; }
+.dons-alert.error { background: rgba(244, 67, 54, .14); color: #ffcdd2; }
+/* Montants rapides : boutons à bascule sur une ligne. */
+.dons-presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.dons-presets button { padding: 9px 0; border: 1px solid #5b4630; border-radius: 8px; background: #241c15; color: #efe6d2; font: 600 14px 'Inter', system-ui, sans-serif; cursor: pointer; transition: background .15s, border-color .15s; }
+.dons-presets button:hover { border-color: #e0b44c; }
+.dons-presets button[aria-pressed='true'] { background: #e0b44c; border-color: #e0b44c; color: #1d1712; }
+/* Montant libre. */
+.dons-field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #a89a80; }
+.dons-field input { padding: 10px 12px; border: 1px solid #5b4630; border-radius: 8px; background: #15110d; color: #efe6d2; font: 500 16px 'Inter', system-ui, sans-serif; }
+.dons-field input:focus-visible { outline: 2px solid #e0b44c; outline-offset: 1px; }
+.dons-field input[aria-invalid='true'] { border-color: #f44336; }
+.dons-btn { display: inline-flex; justify-content: center; align-items: center; gap: 10px; width: 100%; padding: 12px 22px; border: 0; border-radius: 8px; background: #b3332a; color: #fff; font: 600 15px 'Inter', system-ui, sans-serif; letter-spacing: .02em; cursor: pointer; box-shadow: 0 3px 10px rgba(179, 51, 42, .35); transition: background .15s, transform .1s; }
+.dons-btn:hover:not(:disabled) { background: #c93d31; }
+.dons-btn:active:not(:disabled) { transform: translateY(1px); }
+.dons-btn:disabled { opacity: .6; cursor: not-allowed; }
+.dons-btn:focus-visible, .dons-presets button:focus-visible { outline: 2px solid #e0b44c; outline-offset: 2px; }
+.dons-spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: dons-rot .8s linear infinite; }
+.dons-spin.big { width: 34px; height: 34px; border-width: 3px; border-color: rgba(224, 180, 76, .25); border-top-color: #e0b44c; }
+.dons-wait { display: grid; place-items: center; padding: 28px 0; }
+.dons-caption { margin: -4px 0 0; font-size: 12px; color: #9a8c73; }
+@keyframes dons-rot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dons-spin { animation-duration: 2.4s; } }

@@ -4,7 +4,7 @@ Bâtisseur de cités romaines en **React + Three.js**, **gratuit** : aucun achat
 
 | Page | Rôle |
 |---|---|
-| `index.html` | Accueil : vidéo de présentation (motion design), présentation du jeu, campagne, FAQ, bouton « Jouer gratuitement ». |
+| `index.html` | Accueil : vidéo de présentation (motion design), présentation du jeu, campagne, FAQ, bouton « Jouer gratuitement », fenêtre de dons. |
 | `jeu.html` | Le jeu, servi à tout le monde. À la première visite, le serveur pose le cookie signé du joueur (identifiant anonyme) pour ses sauvegardes en ligne. |
 
 Le moteur (`src/game/engine/`) est le portage JavaScript du moteur Go d’`ImperiumUrbis.exe` : mêmes règles, et sauvegardes **compatibles dans les deux sens** (bouton « Exporter » dans le jeu, « Importer une sauvegarde » dans le menu).
@@ -44,8 +44,22 @@ Le paywall Stripe a été retiré : il n’y a plus de prix, de fenêtre d’ach
 | Variable | Rôle |
 |---|---|
 | `COOKIE_SECRET` | Clé de signature du cookie du joueur (générée par Render ; sinon dérivée de la clé Stripe). Ne pas la changer une fois en ligne. |
-| `STRIPE_SECRET_KEY` | Facultatif, pour l’API des dons seulement (`/api/dons/…`). Vide = dons fermés. |
+| `STRIPE_SECRET_KEY` | Pour les dons seulement (`/api/dons/…`) : `sk_test_…` (mode test) ou `sk_live_…`. Vide = « dons pas encore ouverts ». |
 | `PUBLIC_URL` | Facultatif : adresse publique pour les retours Stripe des dons. |
+
+## Dons
+
+Fenêtre « Faire un don » de l’accueil (`src/dons/`), sur le modèle de la composante Don de GobaiWebService : montants rapides (5, 10, 20, 50, 100 €) ou montant libre, pastille « Mode test », message « pas encore ouverts » sans clé Stripe. Ni objectif, ni total collecté ; le jeu reste gratuit.
+
+1. Bouton « Donner … par carte bancaire » → `POST /api/dons/commande { montant }` : le serveur valide le montant (1 à 100 000 €, deux décimales) et crée la page **Stripe Checkout**.
+2. Paiement chez Stripe → retour sur `index.html?don=merci&session_id=cs_…` (abandon : `index.html?don=annule#don`).
+3. `POST /api/dons/capture` confirme le don auprès de Stripe (remerciement) ; `POST /api/dons/annule` ferme la page d’un don abandonné.
+
+Liens `#don` : menu, carte « Gratuit », pied de page. Carte de test : `4242 4242 4242 4242`, date future, CVC quelconque.
+
+## Origine du jeu
+
+Imperium Urbis est une recréation inspirée du jeu Caesar IV, créée à l’aide de l’IA. La mention (`ORIGINE`, `src/config.js`) est affichée sur l’accueil (haut de page, section « genre », FAQ), dans les mentions légales, dans le menu du jeu et dans le contenu lisible sans JavaScript.
 
 ## Sauvegardes en ligne (base BP)
 
@@ -89,6 +103,8 @@ src/config.js                        configuration côté navigateur (traduction
 src/home/                            accueil + styles du site
 server/index.mjs                     serveur : fichiers, cookie du joueur, sauvegardes, dons
 src/legal/                           fenêtre des mentions légales
+src/dons/                            fenêtre de dons, appels de l’API, retour Stripe
+src/shared/                          bandeau d’information, styles communs des fenêtres
 src/game/engine/                     moteur (définitions, simulation, sauvegardes)
 src/game/render/                     rendu Three.js (terrain, bâtiments instanciés, passants)
 src/game/ui/                         interface React (barres, panneau, fenêtres, minicarte, menu)
