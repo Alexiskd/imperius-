@@ -1,9 +1,5 @@
-// Page d'accueil : vidéo de présentation en motion design, présentation du jeu, prix et achat (paywall Stripe).
+// Page d'accueil : vidéo de présentation en motion design, présentation du jeu et bouton « Jouer » (le jeu est gratuit).
 import { useCallback, useEffect, useState } from 'react';
-import { Paywall } from '../paywall/Paywall.jsx';
-import { usePurchaseConfig } from '../paywall/api.js';
-import { takePurchaseReturn } from '../paywall/purchase.js';
-import { money } from '../config.js';
 import { SCENARIOS } from '../game/engine/defs.js';
 import { LangSelect } from '../i18n/index.js';
 import { MentionsLegales } from '../legal/MentionsLegales.jsx';
@@ -18,27 +14,12 @@ const FEATURES = [
   ['Sauvegardes partagées', 'Sauvegarde automatique dans le navigateur, export et import compatibles avec la version Windows (ImperiumUrbis.exe).'],
 ];
 
-
-// Retour d'un paiement abandonné chez Stripe (index.html?achat=annule#acheter), lu une seule fois.
-const back = takePurchaseReturn();
+// Cta : bouton qui ouvre le jeu.
+const Cta = ({ big }) => <a className={`btn primary ${big ? 'big' : ''}`} href="./jeu.html">{big ? 'Jouer gratuitement' : 'Jouer'}</a>;
 
 export default function Home() {
-  const [pay, setPay] = useState(false);
   // Fenêtre des mentions légales (contient l'easter egg « start »).
   const [legal, setLegal] = useState(false);
-  const [notice] = useState(back && back.kind === 'cancelled' ? 'Paiement annulé : rien n’a été prélevé.' : '');
-  // Configuration de la vente (prix, ouverture, achat déjà fait), rechargée à la fermeture de la fenêtre d'achat.
-  const { config, reload } = usePurchaseConfig();
-  const owned = Boolean(config?.owned);
-  const price = config?.price;
-
-  // #acheter dans l'adresse (renvoi depuis jeu.html sans achat, ou paiement abandonné) : ouvre la fenêtre d'achat.
-  useEffect(() => {
-    const check = () => { if (window.location.hash === '#acheter') setPay(true); };
-    check();
-    window.addEventListener('hashchange', check);
-    return () => window.removeEventListener('hashchange', check);
-  }, []);
 
   // #mentions-legales dans l'adresse : ouvre la fenêtre des mentions légales.
   useEffect(() => {
@@ -52,16 +33,6 @@ export default function Home() {
     if (window.location.hash === '#mentions-legales') window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }, []);
 
-  const close = useCallback(() => {
-    setPay(false);
-    reload();
-    if (window.location.hash === '#acheter') window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  }, [reload]);
-
-  const Cta = ({ big }) => (owned
-    ? <a className={`btn primary ${big ? 'big' : ''}`} href="./jeu.html">Jouer</a>
-    : <button type="button" className={`btn primary ${big ? 'big' : ''}`} onClick={() => setPay(true)}>Acheter le jeu{price ? ` · ${money(price)}` : ''}</button>);
-
   return (
     <>
       <header className="nav">
@@ -70,7 +41,7 @@ export default function Home() {
           <a href="#jeu">Le jeu</a>
           <a href="#provinces">Campagne</a>
           <a href="#genre">Genre</a>
-          <a href="#prix">Prix</a>
+          <a href="#prix">Gratuit</a>
           <a href="#faq">FAQ</a>
         </nav>
         <LangSelect className="nav-lang" />
@@ -87,7 +58,7 @@ export default function Home() {
               <Cta big />
               <a className="btn ghost big" href="#jeu">Découvrir</a>
             </div>
-            <p className="small muted">{owned ? 'Le jeu est débloqué sur ce navigateur.' : 'Paiement unique · sans abonnement · jouable dans le navigateur'}</p>
+            <p className="small muted">Gratuit · sans inscription · jouable dans le navigateur</p>
           </div>
           <figure className="hero-video">
             <video src="./video/presentation.mp4" poster="./video/poster.jpg" autoPlay muted loop playsInline controls preload="metadata"
@@ -134,8 +105,8 @@ export default function Home() {
         <section id="prix" className="price">
           <div className="price-card">
             <p className="kicker">Version complète</p>
-            <h2>{price ? money(price) : '—'}</h2>
-            <p className="muted">paiement unique</p>
+            <h2>Gratuit</h2>
+            <p className="muted">sans achat ni abonnement</p>
             <ul>
               <li>Campagne complète (4 provinces) et partie libre</li>
               <li>40 bâtiments, 12 marchandises, 7 niveaux de logement</li>
@@ -143,7 +114,6 @@ export default function Home() {
               <li>Mises à jour du jeu incluses</li>
             </ul>
             <Cta big />
-            <p className="small muted">{!config || config.enabled || owned ? 'Paiement sécurisé par Stripe.' : 'Les ventes ouvriront bientôt.'}</p>
             <p className="small muted data-note">Toutes les données de sauvegarde de partie sont utilisées à des fins d’apprentissage de modèles d’IA, dans le but d’améliorer leurs performances de représentation d’arborescences de données.</p>
           </div>
         </section>
@@ -162,10 +132,9 @@ export default function Home() {
       <footer className="foot">
         <span>© {new Date().getFullYear()} Imperium Urbis</span>
         <a className="muted foot-link" href="#mentions-legales" onClick={(e) => { e.preventDefault(); setLegal(true); }}>Mentions légales</a>
-        <span className="muted">React · Three.js · paiements Stripe</span>
+        <span className="muted">React · Three.js</span>
       </footer>
 
-      <Paywall open={pay} onClose={close} notice={notice} />
       <MentionsLegales open={legal} onClose={closeLegal} />
     </>
   );

@@ -27,8 +27,11 @@ try {
   // base non configurée
   assert.equal((await post({ emplacement: 'imperium.save', contenu: '{}' }, ck(A))).status, 503);
   utiliserBP(db);
-  // sans achat
-  assert.equal((await post({ emplacement: 'imperium.save', contenu: '{}' })).status, 401);
+  // sans cookie : un joueur anonyme est créé (cookie signé) et sa partie est enregistrée
+  const nouveau = await post({ emplacement: 'imperium.save', contenu: '{}' });
+  assert.equal(nouveau.status, 201);
+  assert.match(nouveau.headers.get('set-cookie'), /^imperium_achat=j_[A-Za-z0-9_-]{24}\./);
+  rows.length = 0;
   // emplacement ou contenu invalide
   assert.equal((await post({ emplacement: 'autre', contenu: '{}' }, ck(A))).status, 400);
   assert.equal((await post({ emplacement: 'imperium.save', contenu: 'pas du json' }, ck(A))).status, 400);

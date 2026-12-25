@@ -1,21 +1,8 @@
-// Tests du serveur d'achat : Stripe est simulé, aucun appel réseau réel.
+// Tests du serveur : jeu gratuit servi à tous, cookie du joueur, fichiers .env, robots.txt et sitemap.xml.
 import assert from 'node:assert/strict';
 
 process.env.STRIPE_SECRET_KEY = 'sk_test_fauxpourlestests';
-process.env.PRIX = '13.5';
 const realFetch = globalThis.fetch;
-const calls = [];
-const SID = 'cs_test_a1B2c3D4e5F6g7H8';
-let paid = 'paid';
-globalThis.fetch = async (url, opts = {}) => {
-  if (String(url).startsWith('https://api.stripe.com/')) {
-    calls.push({ url: String(url), opts });
-    assert.equal(opts.headers.Authorization, 'Bearer sk_test_fauxpourlestests');
-    if (opts.method === 'POST') return new Response(JSON.stringify({ id: SID, url: 'https://checkout.stripe.com/c/pay/' + SID }), { status: 200 });
-    return new Response(JSON.stringify({ id: SID, payment_status: paid, amount_total: 1350, metadata: { produit: 'imperium-urbis' } }), { status: 200 });
-  }
-  return realFetch(url, opts);
-};
 
 const { server, makeToken, checkToken, loadEnvFile } = await import('../server/index.mjs');
 
@@ -36,58 +23,32 @@ const B = `http://127.0.0.1:${server.address().port}`;
 const post = (p, body) => realFetch(B + p, { method: 'POST', body: JSON.stringify(body || {}), headers: { 'Content-Type': 'application/json' } });
 
 try {
-  let r = await (await realFetch(`${B}/api/achat/config`)).json();
-  assert.deepEqual(r, { enabled: true, environment: 'test', price: 13.5, currency: 'EUR', owned: false, access: false });
-
-  r = await (await post('/api/achat/commande')).json();
-  assert.equal(r.id, SID);
-  const form = new URLSearchParams(calls[0].opts.body);
-  assert.equal(form.get('line_items[0][price_data][unit_amount]'), '1350');
-  assert.equal(form.get('mode'), 'payment');
-  assert.match(form.get('success_url'), /\/achat\.html\?achat=merci&session_id=\{CHECKOUT_SESSION_ID\}$/);
-
-  // jeu.html protégé sans cookie
+  // Le jeu est gratuit : jeu.html est servi sans cookie (200 si le site est construit, 404 sinon), jamais de renvoi vers un achat.
   let res = await realFetch(`${B}/jeu.html`, { redirect: 'manual' });
-  assert.equal(res.status, 302);
-  assert.equal(res.headers.get('location'), '/index.html#acheter');
-
-  // identifiant mal formé, paiement non payé
-  assert.equal((await post('/api/achat/capture', { id: 'nimportequoi' })).status, 400);
-  paid = 'unpaid';
-  assert.equal((await post('/api/achat/capture', { id: SID })).status, 402);
-
-  // paiement confirmé : cookie signé HttpOnly
-  paid = 'paid';
-  res = await post('/api/achat/capture', { id: SID });
-  assert.equal(res.status, 200);
+  assert.ok([200, 404].includes(res.status));
+  assert.equal(res.headers.get('location'), null);
+  // Première visite : cookie signé HttpOnly d'un joueur anonyme, pour ses sauvegardes en ligne.
   const cookie = res.headers.get('set-cookie');
-  assert.match(cookie, /^imperium_achat=.+; Max-Age=34560000; Path=\/; HttpOnly; SameSite=Lax$/);
+  assert.match(cookie, /^imperium_achat=j_[A-Za-z0-9_-]{24}\.[^;]+; Max-Age=34560000; Path=\/; HttpOnly; SameSite=Lax$/);
   const jar = cookie.split(';')[0];
-  r = await (await realFetch(`${B}/api/achat/config`, { headers: { cookie: jar } })).json();
-  assert.equal(r.owned, true);
-
-  // cookie falsifié refusé
+  assert.ok(checkToken(decodeURIComponent(jar.slice('imperium_achat='.length))));
+  // Joueur déjà connu : pas de nouveau cookie (il garde ses sauvegardes).
+  res = await realFetch(`${B}/jeu.html`, { headers: { cookie: jar } });
+  assert.equal(res.headers.get('set-cookie'), null);
+  // Joueur venu quand le jeu était payant (cookie d'une session Stripe) : toujours reconnu.
+  const SID = 'cs_test_a1B2c3D4e5F6g7H8';
+  res = await realFetch(`${B}/jeu.html`, { headers: { cookie: `imperium_achat=${encodeURIComponent(makeToken(SID))}` } });
+  assert.equal(res.headers.get('set-cookie'), null);
+  // Cookie falsifié refusé : un nouveau joueur est créé.
   assert.ok(checkToken(makeToken(SID)));
   assert.ok(!checkToken(`${SID}.faux`));
   assert.ok(!checkToken(makeToken(SID).replace('a1B2', 'a1B3')));
-  r = await (await realFetch(`${B}/api/achat/config`, { headers: { cookie: `imperium_achat=${SID}.AAAA` } })).json();
-  assert.equal(r.owned, false);
-
-  // easter egg des mentions légales : cookie signé anonyme, jeu.html accessible
-  const avant = calls.length;
-  res = await post('/api/achat/oeuf');
-  assert.equal(res.status, 200);
-  const egg = res.headers.get('set-cookie').split(';')[0];
-  assert.match(egg, /^imperium_achat=j_[A-Za-z0-9_-]{24}\./);
-  r = await (await realFetch(`${B}/api/achat/config`, { headers: { cookie: egg } })).json();
-  assert.equal(r.access, true); // jouable…
-  assert.equal(r.owned, false); // …mais pas acheté : le paiement reste proposé
-  res = await realFetch(`${B}/jeu.html`, { headers: { cookie: egg }, redirect: 'manual' });
-  assert.notEqual(res.status, 302);
-  // accès déjà valide : pas de nouveau cookie
-  res = await realFetch(`${B}/api/achat/oeuf`, { method: 'POST', body: '{}', headers: { cookie: egg } });
-  assert.equal(res.headers.get('set-cookie'), null);
-  assert.equal(calls.length, avant); // aucun appel à Stripe
+  res = await realFetch(`${B}/jeu.html`, { headers: { cookie: `imperium_achat=${SID}.AAAA` } });
+  assert.match(res.headers.get('set-cookie'), /^imperium_achat=j_/);
+  // L'API d'achat n'existe plus.
+  assert.equal((await realFetch(`${B}/api/achat/config`)).status, 404);
+  assert.equal((await post('/api/achat/commande')).status, 404);
+  assert.equal((await post('/api/achat/oeuf')).status, 404);
 
   // pas de sortie du dossier publié
   res = await realFetch(`${B}/..%2fpackage.json`);

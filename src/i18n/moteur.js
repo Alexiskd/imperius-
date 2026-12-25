@@ -1,4 +1,4 @@
-// Moteur de traduction du site : traduit à la volée tout le texte affiché (accueil, jeu, achat) dans la
+// Moteur de traduction du site : traduit à la volée tout le texte affiché (accueil, jeu) dans la
 // langue choisie, y compris ce que React réécrit après coup (HUD, messages, fenêtres).
 // Principe : on parcourt les nœuds texte et quelques attributs (title, placeholder, aria-label, alt), on
 // remplace chaque texte français par sa traduction (cache mémoire + localStorage, sinon requête MyMemory),
