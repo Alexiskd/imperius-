@@ -5,6 +5,7 @@ import { startTranslation } from '../i18n/index.js';
 import GameApp from './GameApp.jsx';
 import { mountDataBanner } from '../shared/dataBanner.js';
 import './game.css';
+import './ui/mobile.css'; // interface smartphone : après game.css, pour passer devant ses règles
 
 startTranslation({ email: TRANSLATE_EMAIL });
 mountDataBanner(); // bandeau « données utilisées pour l'entraînement d'IA », tout en haut de la page
